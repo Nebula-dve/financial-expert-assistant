@@ -1,0 +1,24 @@
+# macOS
+.DS_Store
+
+# Python（量化脚本 / 回测可能产生）
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 环境变量与密钥（切勿提交）
+.env
+.env.*
+*.pem
+*.key
+
+# 编辑器 / IDE
+.vscode/
+.idea/
+*.swp
+
+# 日志与临时文件
+*.log
+*.tmp
+node_modules/

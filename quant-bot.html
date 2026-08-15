@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全球股票量化回测台 · A股/港股/美股 · 教学演示</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #141b30;
+    --panel2: #1a2238;
+    --line: #26314f;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --up: #22c55e;
+    --down: #ef4444;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --warn: #f59e0b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "SF Mono", Menlo, Consolas, monospace;
+    line-height: 1.6; padding: 20px; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+
+  .banner {
+    background: linear-gradient(90deg, rgba(245,158,11,.12), rgba(239,68,68,.10));
+    border: 1px solid rgba(245,158,11,.35);
+    border-radius: 10px; padding: 12px 18px; margin-bottom: 20px;
+    font-size: .88rem; color: #fcd34d;
+  }
+  .banner b { color: #fff; }
+
+  h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
+  h1 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--up); box-shadow: 0 0 10px var(--up); }
+  .subtitle { color: var(--text2); font-size: .9rem; margin-bottom: 20px; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .panel h2 { font-size: .95rem; color: var(--text2); margin-bottom: 14px; font-weight: 600; letter-spacing: 1px; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab {
+    flex: 1; background: var(--panel2); color: var(--text2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px; font-size: .95rem; font-weight: 700; cursor: pointer;
+    text-align: center; font-family: inherit; transition: all .15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #06202e; border-color: transparent; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: .78rem; color: var(--text3); }
+  .field.hidden { display: none; }
+  select, input {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 12px; font-size: .9rem; font-family: inherit;
+    min-width: 110px; outline: none;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  input[type="number"] { width: 90px; }
+  button {
+    background: var(--accent); color: #06202e; border: none; border-radius: 8px;
+    padding: 10px 18px; font-size: .92rem; font-weight: 700; cursor: pointer;
+    font-family: inherit; transition: all .15s;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:active { transform: scale(.97); }
+  button.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+  .param-group { display: flex; gap: 10px; flex-wrap: wrap; padding: 10px; background: var(--panel2); border-radius: 8px; border: 1px solid var(--line); }
+  .param-group.hidden { display: none; }
+
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .metric { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .metric .k { font-size: .75rem; color: var(--text3); margin-bottom: 6px; }
+  .metric .v { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .metric .v.up { color: var(--up); }
+  .metric .v.down { color: var(--down); }
+  .metric .v.neutral { color: var(--accent); }
+
+  .chart-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .chart-box .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .chart-box .head h2 { font-size: .85rem; color: var(--text2); font-weight: 600; }
+  .chart-box .head .legend { font-size: .75rem; color: var(--text3); display: flex; gap: 14px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  canvas { width: 100%; display: block; border-radius: 8px; background: #0d1326; }
+  #priceChart { height: 320px; }
+  #equityChart { height: 220px; }
+
+  .replay { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .replay input[type="range"] { flex: 1; min-width: 200px; accent-color: var(--accent); }
+  .replay-status { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; font-size: .8rem; }
+  .replay-status .cell { background: var(--panel2); border-radius: 8px; padding: 8px 12px; border: 1px solid var(--line); }
+  .replay-status .cell .k { color: var(--text3); font-size: .72rem; }
+  .replay-status .cell .v { font-size: .95rem; font-weight: 700; }
+
+  .trades-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  .trades-table th, .trades-table td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .trades-table th { color: var(--text3); font-weight: 600; font-size: .75rem; }
+  .trades-table td:first-child, .trades-table th:first-child { text-align: left; }
+  .trades-table .pos { color: var(--up); }
+  .trades-table .neg { color: var(--down); }
+  .trade-scroll { max-height: 260px; overflow-y: auto; }
+
+  .foot { color: var(--text3); font-size: .8rem; margin-top: 16px; text-align: center; }
+  .data-src { color: var(--warn); font-size: .8rem; margin-bottom: 10px; }
+
+  @media (max-width: 700px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .replay-status { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">
+    ⚠️ <b>教学演示系统，不构成投资建议。</b>本系统只做回测与模拟盘，<b>不连接券商账户、不涉及真实资金</b>。回测收益 ≠ 未来收益，历史表现好不等于将来会赚钱，请勿据此进行真实投资。
+  </div>
+
+  <h1><span class="dot"></span>全球股票量化回测台</h1>
+  <div class="subtitle">A股 / 港股 / 美股 · 策略信号 → 撮合成交 → 权益计算 → 绩效指标 · 手续费与滑点已计入</div>
+  <div class="data-src" id="dataSrc">正在加载行情数据…</div>
+
+  <!-- 市场单元 -->
+  <div class="tabs">
+    <button class="tab active" id="tabAh" data-unit="ah">🇨🇳 A股 / 港股</button>
+    <button class="tab" id="tabUs" data-unit="us">🇺🇸 美股</button>
+  </div>
+
+  <!-- 控制面板 -->
+  <div class="panel">
+    <h2>⚙️ 策略配置</h2>
+    <div class="controls">
+      <div class="field" id="marketField">
+        <label>市场</label>
+        <select id="market"></select>
+      </div>
+      <div class="field">
+        <label>股票</label>
+        <select id="stock"></select>
+      </div>
+      <div class="field">
+        <label>K线周期</label>
+        <select id="interval">
+          <option value="60">60分钟(小时线)</option>
+          <option value="daily" selected>日线</option>
+          <option value="weekly">周线</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>策略</label>
+        <select id="strategy">
+          <option value="ma" selected>双均线交叉</option>
+          <option value="rsi">RSI 超买超卖</option>
+          <option value="bb">布林带均值回归</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>手续费率(%)</label>
+        <input type="number" id="fee" value="0.1" step="0.01" min="0">
+      </div>
+      <div class="field">
+        <label id="initialLabel">初始资金</label>
+        <input type="number" id="initial" value="100000" step="10000" min="1000">
+      </div>
+      <button id="btnRun">▶ 运行回测</button>
+      <button id="btnReplay" class="ghost">▶ 模拟盘回放</button>
+    </div>
+
+    <div style="height:12px"></div>
+    <div class="param-group" id="paramsMA">
+      <div class="field"><label>快线周期</label><input type="number" id="maFast" value="20" min="2"></div>
+      <div class="field"><label>慢线周期</label><input type="number" id="maSlow" value="50" min="3"></div>
+    </div>
+    <div class="param-group hidden" id="paramsRSI">
+      <div class="field"><label>RSI 周期</label><input type="number" id="rsiPeriod" value="14" min="2"></div>
+      <div class="field"><label>超卖阈值</label><input type="number" id="rsiLow" value="30" min="1" max="49"></div>
+      <div class="field"><label>超买阈值</label><input type="number" id="rsiHigh" value="70" min="51" max="99"></div>
+    </div>
+    <div class="param-group hidden" id="paramsBB">
+      <div class="field"><label>布林周期</label><input type="number" id="bbPeriod" value="20" min="2"></div>
+      <div class="field"><label>标准差倍数</label><input type="number" id="bbMult" value="2" step="0.1" min="0.5"></div>
+    </div>
+  </div>
+
+  <!-- 指标卡 -->
+  <div class="metrics">
+    <div class="metric"><div class="k">策略总收益率</div><div class="v neutral" id="mReturn">—</div></div>
+    <div class="metric"><div class="k">买入持有收益</div><div class="v neutral" id="mBuyHold">—</div></div>
+    <div class="metric"><div class="k">最大回撤</div><div class="v down" id="mDrawdown">—</div></div>
+    <div class="metric"><div class="k">夏普比率</div><div class="v neutral" id="mSharpe">—</div></div>
+    <div class="metric"><div class="k">交易次数</div><div class="v neutral" id="mTrades">—</div></div>
+    <div class="metric"><div class="k">胜率</div><div class="v neutral" id="mWinrate">—</div></div>
+    <div class="metric"><div class="k">盈亏比</div><div class="v neutral" id="mPf">—</div></div>
+    <div class="metric"><div class="k">期末权益</div><div class="v neutral" id="mFinal">—</div></div>
+  </div>
+
+  <!-- 价格图 -->
+  <div class="chart-box">
+    <div class="head">
+      <h2>📈 价格走势与买卖信号</h2>
+      <div class="legend">
+        <span><i style="background:#38bdf8"></i>收盘价</span>
+        <span><i style="background:#22c55e"></i>买入</span>
+        <span><i style="background:#ef4444"></i>卖出</span>
+      </div>
+    </div>
+    <canvas id="priceChart"></canvas>
+  </div>
+
+  <!-- 权益图 -->
+  <div class="chart-box">
+    <div class="head">
+      <h2>💰 资金权益曲线</h2>
+      <div class="legend">
+        <span><i style="background:#38bdf8"></i>策略权益</span>
+        <span><i style="background:#64748b"></i>买入持有</span>
+      </div>
+    </div>
+    <canvas id="equityChart"></canvas>
+  </div>
+
+  <!-- 回放 -->
+  <div class="panel">
+    <h2>🎬 模拟盘回放（逐步走K线，观察机制）</h2>
+    <div class="replay">
+      <button id="btnPrev" class="ghost">◀ 单步后退</button>
+      <button id="btnNext" class="ghost">单步前进 ▶</button>
+      <button id="btnPlay" class="ghost">▶ 自动播放</button>
+      <button id="btnReset" class="ghost">⏮ 回到起点</button>
+      <input type="range" id="replaySlider" min="0" max="100" value="100">
+    </div>
+    <div class="replay-status">
+      <div class="cell"><div class="k">当前K线</div><div class="v" id="sTime">—</div></div>
+      <div class="cell"><div class="k">当前价格</div><div class="v" id="sPrice">—</div></div>
+      <div class="cell"><div class="k">当前权益</div><div class="v" id="sEquity">—</div></div>
+      <div class="cell"><div class="k">累计已实现盈亏</div><div class="v" id="sPnl">—</div></div>
+    </div>
+  </div>
+
+  <!-- 交易明细 -->
+  <div class="panel">
+    <h2>📋 交易明细（含手续费）</h2>
+    <div class="trade-scroll">
+      <table class="trades-table">
+        <thead>
+          <tr>
+            <th>买入时间</th><th>卖出时间</th><th>买入价</th><th>卖出价</th><th>数量</th><th>盈亏</th>
+          </tr>
+        </thead>
+        <tbody id="tradeBody">
+          <tr><td colspan="6" style="text-align:center;color:var(--text3)">运行回测后显示交易记录</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="foot">
+    本工具仅用于学习量化交易机制与数据可视化 · 行情数据来自东方财富公开接口（免费、无需密钥，仅供学习研究）· 覆盖 A股 / 港股 / 美股 · 策略与参数仅供演示，不构成任何投资建议
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- 股票池配置 ----------
+  // secid 为东方财富证券代码：A股 1=沪市 0=深市；港股 116；美股 105=纳斯达克 106=纽交所
+  const STOCKS = {
+    cn: {
+      label: 'A股', currency: '元',
+      stocks: [
+        { code: '600519', secid: '1.600519', name: '贵州茅台', base: 1500 },
+        { code: '000858', secid: '0.000858', name: '五粮液', base: 130 },
+        { code: '300750', secid: '0.300750', name: '宁德时代', base: 200 },
+        { code: '601318', secid: '1.601318', name: '中国平安', base: 50 },
+        { code: '600036', secid: '1.600036', name: '招商银行', base: 35 },
+        { code: '002594', secid: '0.002594', name: '比亚迪', base: 250 },
+        { code: '600900', secid: '1.600900', name: '长江电力', base: 28 },
+        { code: '000001', secid: '0.000001', name: '平安银行', base: 11 },
+      ]
+    },
+    hk: {
+      label: '港股', currency: '港元',
+      stocks: [
+        { code: '00700', secid: '116.00700', name: '腾讯控股', base: 400 },
+        { code: '09988', secid: '116.09988', name: '阿里巴巴-W', base: 80 },
+        { code: '03690', secid: '116.03690', name: '美团-W', base: 120 },
+        { code: '01810', secid: '116.01810', name: '小米集团-W', base: 25 },
+        { code: '00941', secid: '116.00941', name: '中国移动', base: 75 },
+        { code: '09618', secid: '116.09618', name: '京东集团-SW', base: 130 },
+      ]
+    },
+    us: {
+      label: '美股', currency: '美元',
+      stocks: [
+        { code: 'AAPL', secid: '105.AAPL', name: '苹果', base: 220 },
+        { code: 'MSFT', secid: '105.MSFT', name: '微软', base: 420 },
+        { code: 'NVDA', secid: '105.NVDA', name: '英伟达', base: 130 },
+        { code: 'TSLA', secid: '105.TSLA', name: '特斯拉', base: 260 },
+        { code: 'GOOGL', secid: '105.GOOGL', name: '谷歌-A', base: 170 },
+        { code: 'AMZN', secid: '105.AMZN', name: '亚马逊', base: 200 },
+        { code: 'META', secid: '105.META', name: 'Meta平台', base: 560 },
+        { code: 'JPM', secid: '106.JPM', name: '摩根大通', base: 220 },
+      ]
+    }
+  };
+
+  const KLT_MAP = { '60': 60, 'daily': 101, 'weekly': 102 };
+  const BARS_PER_YEAR = { '60': 960, 'daily': 252, 'weekly': 52 };
+  const INTERVAL_MS = { '60': 3600000, 'daily': 86400000, 'weekly': 7 * 86400000 };
+
+  const state = {
+    unit: 'ah',
+    market: 'cn',
+    stock: null,
+    currency: '元',
+    candles: [],
+    result: null,
+    progress: 0,
+    playing: false,
+    playTimer: null,
+    synthetic: false,
+  };
+
+  const $ = id => document.getElementById(id);
+  const fmt = (n, d = 2) => Number(n).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmtPct = n => (n >= 0 ? '+' : '') + (n * 100).toFixed(2) + '%';
+
+  function setVal(id, text, cls) {
+    const el = $(id);
+    el.textContent = text;
+    el.className = 'v ' + (cls || 'neutral');
+  }
+
+  // ---------- 技术指标 ----------
+  function sma(arr, period) {
+    const out = new Array(arr.length).fill(null);
+    let sum = 0;
+    for (let i = 0; i < arr.length; i++) {
+      sum += arr[i];
+      if (i >= period) sum -= arr[i - period];
+      if (i >= period - 1) out[i] = sum / period;
+    }
+    return out;
+  }
+  function rsi(arr, period) {
+    const out = new Array(arr.length).fill(null);
+    for (let i = period; i < arr.length; i++) {
+      let g = 0, l = 0;
+      for (let j = i - period; j < i; j++) {
+        const ch = arr[j + 1] - arr[j];
+        if (ch > 0) g += ch; else l -= ch;
+      }
+      const ag = g / period, al = l / period;
+      out[i] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+    }
+    return out;
+  }
+  function bollinger(arr, period, mult) {
+    const mid = sma(arr, period);
+    const upper = new Array(arr.length).fill(null);
+    const lower = new Array(arr.length).fill(null);
+    for (let i = period - 1; i < arr.length; i++) {
+      let s = 0;
+      for (let j = i - period + 1; j <= i; j++) s += (arr[j] - mid[i]) ** 2;
+      const sd = Math.sqrt(s / period);
+      upper[i] = mid[i] + mult * sd;
+      lower[i] = mid[i] - mult * sd;
+    }
+    return { mid, upper, lower };
+  }
+
+  // ---------- 模拟数据（兜底） ----------
+  function genSynthetic(stock, interval, n = 800) {
+    const base = stock.base || 100;
+    const stepMs = INTERVAL_MS[interval] || 86400000;
+    const now = Date.now();
+    const candles = [];
+    let price = base;
+    for (let i = 0; i < n; i++) {
+      const drift = 0.0002 + 0.0008 * Math.sin(i / 50);
+      const shock = (Math.random() - 0.5) * 2 * 0.015;
+      const o = price;
+      const c = price * (1 + drift + shock);
+      const h = Math.max(o, c) * (1 + Math.random() * 0.006);
+      const l = Math.min(o, c) * (1 - Math.random() * 0.006);
+      candles.push({ t: now - (n - i) * stepMs, o, h, l, c, v: 0 });
+      price = c;
+    }
+    return candles;
+  }
+
+  function parseTime(s) {
+    if (s.includes(' ')) return new Date(s.replace(' ', 'T')).getTime();
+    return new Date(s + 'T00:00:00').getTime();
+  }
+
+  // ---------- 东方财富公开行情 ----------
+  async function fetchEastMoney(secid, klt, fqt) {
+    const url = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}` +
+      `&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61` +
+      `&klt=${klt}&fqt=${fqt}&beg=0&end=20500101&lmt=1000`;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const resp = await fetch(url, { signal: ctrl.signal });
+      if (!resp.ok) throw new Error('http ' + resp.status);
+      const json = await resp.json();
+      clearTimeout(t);
+      const klines = json && json.data && json.data.klines;
+      if (!klines || klines.length < 50) return null;
+      // 东方财富字段顺序：日期,开盘,收盘,最高,最低,成交量,成交额,...
+      return klines.map(s => {
+        const p = s.split(',');
+        return { t: parseTime(p[0]), o: +p[1], c: +p[2], h: +p[3], l: +p[4], v: +p[5] };
+      });
+    } catch (e) {
+      clearTimeout(t);
+      return null;
+    }
+  }
+
+  async function loadData() {
+    const stock = state.stock;
+    const interval = $('interval').value;
+    const klt = KLT_MAP[interval];
+    $('dataSrc').textContent = `正在加载 ${stock.name}(${stock.code}) ${interval} 行情…`;
+    $('dataSrc').style.color = 'var(--warn)';
+
+    let candles = await fetchEastMoney(stock.secid, klt, 1);
+    if (!candles) candles = await fetchEastMoney(stock.secid, klt, 0);
+
+    if (candles) {
+      state.candles = candles;
+      state.synthetic = false;
+      $('dataSrc').textContent = `✅ 已加载真实行情：${stock.name}(${stock.code}) · ${interval} · ${candles.length} 根K线（东方财富公开接口）`;
+      $('dataSrc').style.color = 'var(--up)';
+    } else {
+      state.candles = genSynthetic(stock, interval);
+      state.synthetic = true;
+      $('dataSrc').textContent = `⚠️ 行情获取失败（网络/接口限制），已切换为「模拟数据（随机游走）」用于演示，不代表真实市场`;
+      $('dataSrc').style.color = 'var(--warn)';
+    }
+  }
+
+  // ---------- 策略信号 ----------
+  function getSignal(i, strategy, ind, closes) {
+    switch (strategy) {
+      case 'ma': {
+        const f = ind.fast, s = ind.slow;
+        if (f[i] == null || s[i] == null || f[i - 1] == null || s[i - 1] == null) return null;
+        if (f[i - 1] <= s[i - 1] && f[i] > s[i]) return 'buy';
+        if (f[i - 1] >= s[i - 1] && f[i] < s[i]) return 'sell';
+        return 'hold';
+      }
+      case 'rsi': {
+        const r = ind.rsi;
+        if (r[i] == null) return null;
+        if (r[i] < ind.low) return 'buy';
+        if (r[i] > ind.high) return 'sell';
+        return 'hold';
+      }
+      case 'bb': {
+        if (ind.lower[i] == null) return null;
+        if (closes[i] < ind.lower[i]) return 'buy';
+        if (closes[i] > ind.upper[i]) return 'sell';
+        return 'hold';
+      }
+    }
+    return null;
+  }
+
+  function computeIndicators(closes, strategy, p) {
+    if (strategy === 'ma') return { fast: sma(closes, p.fast), slow: sma(closes, p.slow) };
+    if (strategy === 'rsi') return { rsi: rsi(closes, p.period), low: p.low, high: p.high };
+    if (strategy === 'bb') return bollinger(closes, p.period, p.mult);
+    return {};
+  }
+
+  function getParams() {
+    return {
+      ma: { fast: +$('maFast').value, slow: +$('maSlow').value },
+      rsi: { period: +$('rsiPeriod').value, low: +$('rsiLow').value, high: +$('rsiHigh').value },
+      bb: { period: +$('bbPeriod').value, mult: +$('bbMult').value },
+    };
+  }
+
+  // ---------- 回测引擎 ----------
+  function runBacktest() {
+    const candles = state.candles;
+    const n = candles.length;
+    if (n < 60) return;
+    const strategy = $('strategy').value;
+    const feeRate = (+$('fee').value || 0) / 100;
+    const initial = +$('initial').value || 100000;
+    const closes = candles.map(c => c.c);
+    const opens = candles.map(c => c.o);
+    const ind = computeIndicators(closes, strategy, getParams()[strategy]);
+
+    let cash = initial, pos = 0;
+    const equity = new Array(n).fill(initial);
+    const posArr = new Array(n).fill(0);
+    const sigArr = new Array(n).fill('hold');
+    const trades = [];
+    let openTrade = null;
+
+    for (let i = 1; i < n; i++) {
+      const sig = getSignal(i - 1, strategy, ind, closes);
+      sigArr[i] = sig || 'hold';
+      const execPrice = opens[i];
+
+      if (sig === 'buy' && pos === 0) {
+        const spend = cash;
+        const qty = (spend * (1 - feeRate)) / execPrice;
+        openTrade = { buyTime: candles[i].t, buyPrice: execPrice, qty, buyIndex: i, invested: spend };
+        pos = qty; cash = 0;
+      } else if (sig === 'sell' && pos > 0 && openTrade) {
+        const gross = pos * execPrice;
+        const exitCash = gross * (1 - feeRate);
+        const pnl = exitCash - openTrade.invested;
+        trades.push({
+          buyTime: openTrade.buyTime, sellTime: candles[i].t,
+          buyPrice: openTrade.buyPrice, sellPrice: execPrice,
+          qty: openTrade.qty, pnl, buyIndex: openTrade.buyIndex, sellIndex: i
+        });
+        cash = exitCash; pos = 0; openTrade = null;
+      }
+
+      equity[i] = cash + pos * closes[i];
+      posArr[i] = pos;
+    }
+    // 回测结束仍持仓 → 按最后一根收盘价平仓结算
+    if (pos > 0 && openTrade) {
+      const i = n - 1;
+      const gross = pos * closes[i];
+      const exitCash = gross * (1 - feeRate);
+      const pnl = exitCash - openTrade.invested;
+      trades.push({
+        buyTime: openTrade.buyTime, sellTime: candles[i].t,
+        buyPrice: openTrade.buyPrice, sellPrice: closes[i],
+        qty: openTrade.qty, pnl, buyIndex: openTrade.buyIndex, sellIndex: i
+      });
+      cash = exitCash; pos = 0; posArr[i] = 0; openTrade = null;
+      equity[i] = cash;
+    }
+
+    state.result = {
+      candles, closes, opens, ind, strategy, equity, posArr, sigArr, trades,
+      initial, feeRate, times: candles.map(c => c.t),
+      barsPerYear: BARS_PER_YEAR[$('interval').value] || 252,
+      currency: state.currency,
+      stockName: state.stock.name,
+    };
+    state.progress = n - 1;
+    computeMetrics();
+    renderTrades();
+    updateReplayStatus();
+    drawAll();
+  }
+
+  // ---------- 绩效指标 ----------
+  function computeMetrics() {
+    const r = state.result;
+    if (!r) return;
+    const n = r.equity.length;
+    const final = r.equity[n - 1];
+    const totalRet = final / r.initial - 1;
+    const buyHold = r.closes[n - 1] / r.closes[0] - 1;
+
+    let peak = r.equity[0], maxDD = 0;
+    for (let i = 1; i < n; i++) {
+      if (r.equity[i] > peak) peak = r.equity[i];
+      const dd = (peak - r.equity[i]) / peak;
+      if (dd > maxDD) maxDD = dd;
+    }
+
+    const rets = [];
+    for (let i = 1; i < n; i++) {
+      const prev = r.equity[i - 1] || 1;
+      rets.push(r.equity[i] / prev - 1);
+    }
+    const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
+    const variance = rets.reduce((a, b) => a + (b - mean) ** 2, 0) / rets.length;
+    const std = Math.sqrt(variance);
+    const sharpe = std === 0 ? 0 : (mean / std) * Math.sqrt(r.barsPerYear);
+
+    const wins = r.trades.filter(t => t.pnl > 0);
+    const losses = r.trades.filter(t => t.pnl <= 0);
+    const winRate = r.trades.length ? wins.length / r.trades.length : 0;
+    const grossProfit = wins.reduce((a, t) => a + t.pnl, 0);
+    const grossLoss = Math.abs(losses.reduce((a, t) => a + t.pnl, 0));
+    const pf = grossLoss === 0 ? (grossProfit > 0 ? Infinity : 0) : grossProfit / grossLoss;
+
+    setVal('mReturn', fmtPct(totalRet), totalRet >= 0 ? 'up' : 'down');
+    setVal('mBuyHold', fmtPct(buyHold), buyHold >= 0 ? 'up' : 'down');
+    setVal('mDrawdown', '-' + (maxDD * 100).toFixed(2) + '%', 'down');
+    setVal('mSharpe', sharpe.toFixed(2), sharpe >= 1 ? 'up' : sharpe >= 0 ? 'neutral' : 'down');
+    setVal('mTrades', r.trades.length, 'neutral');
+    setVal('mWinrate', (winRate * 100).toFixed(1) + '%', winRate >= 0.5 ? 'up' : 'neutral');
+    setVal('mPf', pf === Infinity ? '∞' : pf.toFixed(2), 'neutral');
+    setVal('mFinal', fmt(final) + ' ' + r.currency, final >= r.initial ? 'up' : 'down');
+  }
+
+  // ---------- 交易明细 ----------
+  function renderTrades() {
+    const r = state.result;
+    const body = $('tradeBody');
+    if (!r || !r.trades.length) {
+      body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text3)">该参数下无成交</td></tr>';
+      return;
+    }
+    body.innerHTML = r.trades.map(t => {
+      const dt = ms => new Date(ms).toLocaleString('zh-CN', { hour12: false });
+      const cls = t.pnl > 0 ? 'pos' : 'neg';
+      return `<tr>
+        <td>${dt(t.buyTime)}</td>
+        <td>${dt(t.sellTime)}</td>
+        <td>${fmt(t.buyPrice, priceDigits())}</td>
+        <td>${fmt(t.sellPrice, priceDigits())}</td>
+        <td>${fmt(t.qty, 2)}</td>
+        <td class="${cls}">${t.pnl >= 0 ? '+' : ''}${fmt(t.pnl)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function priceDigits() {
+    const p = state.result ? state.result.closes[state.result.closes.length - 1] : 1;
+    return p >= 1000 ? 1 : p >= 10 ? 2 : p >= 0.1 ? 4 : 6;
+  }
+
+  // ---------- 图表 ----------
+  function setupCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = cv.getBoundingClientRect();
+    cv.width = Math.round(rect.width * dpr);
+    cv.height = Math.round(rect.height * dpr);
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: rect.width, h: rect.height };
+  }
+  function niceRange(min, max) {
+    if (max === min) { max += 1; min -= 1; }
+    const span = max - min;
+    const step = span / 5;
+    return { min: min - step * 0.3, max: max + step * 0.3, step };
+  }
+
+  function drawPriceChart() {
+    const r = state.result;
+    const cv = $('priceChart');
+    const { ctx, w, h } = setupCanvas(cv);
+    ctx.clearRect(0, 0, w, h);
+    if (!r) return;
+    const closes = r.closes;
+    const n = closes.length;
+    const padL = 58, padR = 14, padT = 14, padB = 24;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+
+    let min = Infinity, max = -Infinity;
+    for (let i = 0; i < n; i++) { if (closes[i] < min) min = closes[i]; if (closes[i] > max) max = closes[i]; }
+    if (r.strategy === 'bb') {
+      for (let i = 0; i < n; i++) {
+        if (r.ind.upper[i] != null) { if (r.ind.upper[i] > max) max = r.ind.upper[i]; if (r.ind.lower[i] < min) min = r.ind.lower[i]; }
+      }
+    }
+    const range = niceRange(min, max);
+    const X = i => padL + (i / (n - 1)) * plotW;
+    const Y = v => padT + (1 - (v - range.min) / (range.max - range.min)) * plotH;
+
+    ctx.strokeStyle = '#1c2742'; ctx.fillStyle = '#64748b'; ctx.font = '10px monospace'; ctx.lineWidth = 1;
+    for (let g = 0; g <= 5; g++) {
+      const v = range.min + (range.max - range.min) * g / 5;
+      const y = Y(v);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillText(fmt(v, priceDigits()), 8, y + 3);
+    }
+    for (let g = 0; g <= 4; g++) {
+      const idx = Math.round((n - 1) * g / 4);
+      ctx.fillText(new Date(r.times[idx]).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }), X(idx) - 24, h - 6);
+    }
+
+    if (r.strategy === 'bb') {
+      ctx.strokeStyle = 'rgba(129,140,248,.35)'; ctx.lineWidth = 1;
+      for (const band of ['upper', 'lower', 'mid']) {
+        ctx.beginPath(); let started = false;
+        for (let i = 0; i < n; i++) {
+          const v = r.ind[band][i]; if (v == null) continue;
+          if (!started) { ctx.moveTo(X(i), Y(v)); started = true; } else ctx.lineTo(X(i), Y(v));
+        }
+        ctx.stroke();
+      }
+    }
+    if (r.strategy === 'ma') {
+      ctx.strokeStyle = 'rgba(251,191,36,.6)'; ctx.lineWidth = 1.2;
+      for (const key of ['fast', 'slow']) {
+        ctx.beginPath(); let started = false;
+        for (let i = 0; i < n; i++) {
+          const v = r.ind[key][i]; if (v == null) continue;
+          if (!started) { ctx.moveTo(X(i), Y(v)); started = true; } else ctx.lineTo(X(i), Y(v));
+        }
+        ctx.stroke();
+      }
+    }
+
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) { i === 0 ? ctx.moveTo(X(i), Y(closes[i])) : ctx.lineTo(X(i), Y(closes[i])); }
+    ctx.stroke();
+
+    for (const t of r.trades) {
+      ctx.fillStyle = '#22c55e';
+      const bx = X(t.buyIndex), by = Y(t.buyPrice);
+      ctx.beginPath(); ctx.moveTo(bx, by + 8); ctx.lineTo(bx - 5, by + 1); ctx.lineTo(bx + 5, by + 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      const sx = X(t.sellIndex), sy = Y(t.sellPrice);
+      ctx.beginPath(); ctx.moveTo(sx, sy - 8); ctx.lineTo(sx - 5, sy - 1); ctx.lineTo(sx + 5, sy - 1); ctx.closePath(); ctx.fill();
+    }
+
+    drawCursor(ctx, X, Y, padT, h - padB);
+  }
+
+  function drawEquityChart() {
+    const r = state.result;
+    const cv = $('equityChart');
+    const { ctx, w, h } = setupCanvas(cv);
+    ctx.clearRect(0, 0, w, h);
+    if (!r) return;
+    const n = r.equity.length;
+    const padL = 58, padR = 14, padT = 14, padB = 24;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+
+    const bh = r.closes.map(c => r.initial * (c / r.closes[0]));
+    let min = Infinity, max = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const a = r.equity[i], b = bh[i];
+      if (a < min) min = a; if (a > max) max = a;
+      if (b < min) min = b; if (b > max) max = b;
+    }
+    const range = niceRange(min, max);
+    const X = i => padL + (i / (n - 1)) * plotW;
+    const Y = v => padT + (1 - (v - range.min) / (range.max - range.min)) * plotH;
+
+    ctx.strokeStyle = '#1c2742'; ctx.fillStyle = '#64748b'; ctx.font = '10px monospace'; ctx.lineWidth = 1;
+    for (let g = 0; g <= 5; g++) {
+      const v = range.min + (range.max - range.min) * g / 5;
+      const y = Y(v);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillText(fmt(v, 0), 8, y + 3);
+    }
+
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.3; ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) { i === 0 ? ctx.moveTo(X(i), Y(bh[i])) : ctx.lineTo(X(i), Y(bh[i])); }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) { i === 0 ? ctx.moveTo(X(i), Y(r.equity[i])) : ctx.lineTo(X(i), Y(r.equity[i])); }
+    ctx.stroke();
+
+    drawCursor(ctx, X, Y, padT, h - padB);
+  }
+
+  function drawCursor(ctx, X, Y, top, bottom) {
+    const r = state.result;
+    if (!r) return;
+    const i = Math.min(Math.max(state.progress, 0), r.equity.length - 1);
+    const x = X(i);
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  function drawAll() { drawPriceChart(); drawEquityChart(); }
+
+  // ---------- 回放 ----------
+  function updateReplayStatus() {
+    const r = state.result;
+    if (!r) return;
+    const i = Math.min(Math.max(state.progress, 0), r.equity.length - 1);
+    $('replaySlider').max = r.equity.length - 1;
+    $('replaySlider').value = i;
+    $('sTime').textContent = new Date(r.times[i]).toLocaleString('zh-CN', { hour12: false });
+    $('sPrice').textContent = fmt(r.closes[i], priceDigits());
+    $('sEquity').textContent = fmt(r.equity[i]) + ' ' + r.currency;
+    const realized = r.trades.filter(t => t.sellIndex <= i).reduce((a, t) => a + t.pnl, 0);
+    const pnlEl = $('sPnl');
+    pnlEl.textContent = (realized >= 0 ? '+' : '') + fmt(realized) + ' ' + r.currency;
+    pnlEl.style.color = realized >= 0 ? 'var(--up)' : 'var(--down)';
+    drawAll();
+  }
+  function setProgress(i) {
+    const r = state.result;
+    if (!r) return;
+    state.progress = Math.min(Math.max(i, 0), r.equity.length - 1);
+    updateReplayStatus();
+  }
+  function stopPlay() {
+    state.playing = false;
+    if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; }
+    $('btnPlay').textContent = '▶ 自动播放';
+  }
+  function togglePlay() {
+    if (!state.result) return;
+    if (state.playing) { stopPlay(); return; }
+    if (state.progress >= state.result.equity.length - 1) state.progress = 0;
+    state.playing = true;
+    $('btnPlay').textContent = '⏸ 暂停';
+    state.playTimer = setInterval(() => {
+      if (state.progress >= state.result.equity.length - 1) { stopPlay(); return; }
+      setProgress(state.progress + 1);
+    }, 60);
+  }
+
+  // ---------- 市场与股票选择 ----------
+  function populateMarketSelect() {
+    const sel = $('market');
+    sel.innerHTML = '';
+    [['cn', STOCKS.cn.label], ['hk', STOCKS.hk.label]].forEach(([k, label]) => {
+      const opt = document.createElement('option');
+      opt.value = k; opt.textContent = label;
+      sel.appendChild(opt);
+    });
+    sel.value = state.market;
+  }
+  function populateStockSelect() {
+    const sel = $('stock');
+    sel.innerHTML = '';
+    STOCKS[state.market].stocks.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.secid; opt.textContent = `${s.name} (${s.code})`;
+      sel.appendChild(opt);
+    });
+    state.stock = STOCKS[state.market].stocks[0];
+    state.currency = STOCKS[state.market].currency;
+    $('initialLabel').textContent = '初始资金(' + state.currency + ')';
+  }
+  function setUnit(unit) {
+    state.unit = unit;
+    if (unit === 'us') {
+      state.market = 'us';
+      $('marketField').classList.add('hidden');
+    } else {
+      state.market = 'cn';
+      $('marketField').classList.remove('hidden');
+      populateMarketSelect();
+    }
+    $('tabAh').classList.toggle('active', unit === 'ah');
+    $('tabUs').classList.toggle('active', unit === 'us');
+    populateStockSelect();
+    loadData().then(runBacktest);
+  }
+
+  // ---------- 事件绑定 ----------
+  function updateParamVisibility() {
+    const s = $('strategy').value;
+    $('paramsMA').classList.toggle('hidden', s !== 'ma');
+    $('paramsRSI').classList.toggle('hidden', s !== 'rsi');
+    $('paramsBB').classList.toggle('hidden', s !== 'bb');
+  }
+  $('strategy').addEventListener('change', updateParamVisibility);
+  $('market').addEventListener('change', () => { state.market = $('market').value; populateStockSelect(); loadData().then(runBacktest); });
+  $('stock').addEventListener('change', () => { state.stock = STOCKS[state.market].stocks.find(s => s.secid === $('stock').value); loadData().then(runBacktest); });
+  $('interval').addEventListener('change', () => loadData().then(runBacktest));
+  $('tabAh').addEventListener('click', () => setUnit('ah'));
+  $('tabUs').addEventListener('click', () => setUnit('us'));
+
+  $('btnRun').addEventListener('click', () => { stopPlay(); runBacktest(); });
+  $('btnReplay').addEventListener('click', () => { if (state.result) setProgress(0); });
+  $('btnPrev').addEventListener('click', () => { stopPlay(); setProgress(state.progress - 1); });
+  $('btnNext').addEventListener('click', () => { stopPlay(); setProgress(state.progress + 1); });
+  $('btnPlay').addEventListener('click', togglePlay);
+  $('btnReset').addEventListener('click', () => { stopPlay(); setProgress(0); });
+  $('replaySlider').addEventListener('input', e => { stopPlay(); setProgress(+e.target.value); });
+
+  window.addEventListener('resize', () => { if (state.result) drawAll(); });
+
+  // ---------- 启动 ----------
+  updateParamVisibility();
+  populateMarketSelect();
+  setUnit('ah');
+})();
+</script>
+</body>
+</html>
