@@ -25,6 +25,8 @@ A reusable **DeepSeek Harness (DSH) skill** that turns any DSH agent into a glob
 - Covers fundamental, technical, quantitative, macro, event-driven, options and arbitrage strategies;
 - Upholds a compliance baseline: **separating facts from opinions, addressing risk before return, no return promises, and never constituting investment advice.**
 
+> 🆕 **v1.1.0**: Upgraded to a cross-asset research workflow with an input contract, data-provenance gate, 6-step SOP, structured report template, and no platform-specific tool dependencies.
+
 > ⚠️ This project is for **research and education only** and does not constitute investment advice. Past performance does not guarantee future results. Markets are risky — please exercise independent judgment and assume your own risk.
 
 ---
@@ -35,7 +37,7 @@ A reusable **DeepSeek Harness (DSH) skill** that turns any DSH agent into a glob
 - 🏗️ **Four-layer analysis framework**: macro (top-down), micro fundamentals (bottom-up), technical timing, and reproducible quantitative research.
 - 📚 **Trading-strategy library**: value / growth / GARP / dividend, trend / momentum / mean reversion, multi-factor / statistical arbitrage, global macro allocation, event-driven, options, fixed-income and arbitrage strategies.
 - 🛡️ **Built-in risk & compliance**: position sizing, stop-loss, drawdown, scenario stress-testing, plus disclaimers and no-stock-tipping guardrails.
-- 🔌 **Tool orchestration**: `web_search` (live quotes/macro data), `choice-quantapi-skill` (quant data & backtesting), and a local `quant-bot.html` (visual backtesting demo).
+- 🔌 **Platform-agnostic data gate**: calls authoritative financial data tools available in the current environment; missing values are flagged as `to be verified` rather than fabricated.
 - 🧩 **Zero-dependency, drop-in**: pure Markdown, organized per the DSH skill spec and auto-discovered by `skill-filesystem`.
 
 ---
@@ -56,7 +58,7 @@ The skill is auto-discovered by DSH from several roots (directory-bundle form: `
 ```bash
 # Option 1: global install (recommended — available to all projects)
 mkdir -p ~/.agents/skills
-git clone https://github.com/Ricky-Sunny/financial-expert-assistant.git ~/.agents/skills/financial-expert-assistant
+git clone https://github.com/Nebula-dve/financial-expert-assistant.git ~/.agents/skills/financial-expert-assistant
 
 # Option 2: project-level install
 mkdir -p .dsh/skills
@@ -74,7 +76,7 @@ Ask any finance/investment question in a DSH session, or invoke the skill explic
 - "What are the key drivers of the gold price, and where are we now?"
 - "Design a dual moving-average + stop-loss backtest and verify it on the local demo."
 
-When the request involves quantitative data or backtesting, the skill guides loading `choice-quantapi-skill` to produce reproducible scripts; for visual demos it points to `quant-bot.html`.
+The skill aligns the input contract, verifies data provenance and definitions, then follows a 6-step SOP to output a structured brief with three scenarios and explicit invalidation conditions.
 
 ---
 
@@ -99,7 +101,7 @@ When the request involves quantitative data or backtesting, the skill guides loa
 ```
 .
 ├── .dsh/skills/financial-expert-assistant/   # DSH skill (directory bundle)
-│   ├── SKILL.md                              # Core: role / capabilities / framework / workflow / output / compliance
+│   ├── SKILL.md                              # Core: input contract / data gate / SOP / output template / compliance
 │   └── references/
 │       ├── asset-classes.md                  # Knowledge base for 8 asset classes
 │       ├── strategies.md                     # Trading & investment strategy library
