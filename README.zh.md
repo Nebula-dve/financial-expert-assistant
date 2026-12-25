@@ -19,6 +19,8 @@
 - 覆盖基本面、技术面、量化、宏观、事件驱动、期权、套利等交易策略；
 - 坚持**事实与观点分离、先讲风险再谈收益、不承诺收益、不构成投资建议**的合规底线。
 
+> 🆕 **v1.1.0**：升级为「跨资产综合投研研判工作流」，新增输入契约、数据真实性门禁、6 步 SOP 与结构化简报模板，去除特定平台工具依赖。
+
 > ⚠️ 本项目仅用于**研究与教育**，不构成任何投资建议。历史业绩不代表未来表现，市场有风险，请独立判断、自担风险。
 
 ---
@@ -29,7 +31,7 @@
 - 🏗️ **四层分析框架**：宏观（Top-down）、微观基本面（Bottom-up）、技术面择时、量化可复现研究。
 - 📚 **交易策略库**：价值/成长/GARP/红利、趋势/动量/均值回归、多因子/统计套利、全球宏观配置、事件驱动、期权、固收、套利。
 - 🛡️ **风险管理与合规内置**：仓位、止损、回撤、情景压力测试 + 免责与荐股红线。
-- 🔌 **工具协作编排**：`web_search`（实时行情/宏观数据）、`choice-quantapi-skill`（量化取数/回测）、本地 `quant-bot.html`（可视化回测演示）。
+- 🔌 **平台无关的数据门禁**：按需调用当前环境的权威金融数据工具，缺失数据标注「待核实」并列出取数路径，不臆造数值。
 - 🧩 **零依赖、即插即用**：纯 Markdown，按 DSH skill 规范组织，被 `skill-filesystem` 自动发现。
 
 ---
@@ -50,7 +52,7 @@ Skill 可被 DSH 从多个根目录自动发现（`<name>/SKILL.md` 目录 bundl
 ```bash
 # 方式一：全局安装（推荐，所有项目可用）
 mkdir -p ~/.agents/skills
-git clone https://github.com/Ricky-Sunny/financial-expert-assistant.git ~/.agents/skills/financial-expert-assistant
+git clone https://github.com/Nebula-dve/financial-expert-assistant.git ~/.agents/skills/financial-expert-assistant
 
 # 方式二：项目级安装
 mkdir -p .dsh/skills
@@ -68,7 +70,7 @@ DSH 会通过文件系统监听自动发现新技能（无需重启）；重开�
 - "黄金价格的核心驱动因素有哪些？现在处于什么位置？"
 - "帮我设计一个双均线 + 止损的回测，并在本地演示台验证"
 
-当需求涉及量化取数/回测时，技能会引导加载 `choice-quantapi-skill` 生成可复现脚本；涉及可视化演示时，会指向 `quant-bot.html`。
+技能会先对齐输入契约、核验数据口径与来源，再按标准 SOP 输出带三情景推演与失效条件的研究简报。
 
 ---
 
@@ -93,7 +95,7 @@ DSH 会通过文件系统监听自动发现新技能（无需重启）；重开�
 ```
 .
 ├── .dsh/skills/financial-expert-assistant/   # DSH 技能本体（目录 bundle）
-│   ├── SKILL.md                              # 核心定义：角色/能力/框架/工作流/输出规范/合规
+│   ├── SKILL.md                              # 核心定义：输入契约/数据门禁/6步SOP/输出模板/合规
 │   └── references/
 │       ├── asset-classes.md                  # 8 大类资产知识库
 │       ├── strategies.md                     # 交易与投资策略库
